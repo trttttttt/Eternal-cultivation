@@ -346,25 +346,35 @@ local function teleportLoop()
                 humanoidRootPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 1, 0))
                 statusLabel.Text = "Status: " .. data.name .. " (" .. i .. "/" .. foundCount .. ")"
                 
-                wait(0.3) -- Tunggu settle
+                wait(0.5) -- Tunggu settle lebih lama
                 
                 -- FIXED: Adjust MaxActivationDistance sebelum fire
                 if data.prompt then
                     local originalDist = data.prompt.MaxActivationDistance
+                    local originalHold = data.prompt.HoldDuration
                     
                     -- Set distance besar untuk pastikan dapat reach
-                    data.prompt.MaxActivationDistance = 50
+                    data.prompt.MaxActivationDistance = 100
+                    data.prompt.HoldDuration = 0
                     
-                    wait(0.2) -- Bagi masa proximity detect
+                    wait(0.3) -- Bagi masa proximity detect
                     
-                    fireproximityprompt(data.prompt)
+                    -- Try fire multiple times untuk ensure
+                    for attempt = 1, 3 do
+                        pcall(function()
+                            fireproximityprompt(data.prompt)
+                        end)
+                        wait(0.1)
+                    end
+                    
                     print("Fired prompt for " .. data.name)
                     
                     -- Reset balik ke original
                     data.prompt.MaxActivationDistance = originalDist
+                    data.prompt.HoldDuration = originalHold
                 end
                 
-                wait(1.5) -- Tunggu lepas fire prompt
+                wait(2) -- Tunggu lepas fire prompt lebih lama
             end
             
             -- Check kalau semua objek dah hilang
