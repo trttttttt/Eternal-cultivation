@@ -393,14 +393,14 @@ local function teleportLoop()
     end
 end
 
--- Auto Teleport Loop (setiap 45 saat)
+-- Auto Teleport Loop (setiap 25 saat)
 spawn(function()
     while true do
         wait(1) -- Check setiap saat
         
         if autoTeleportEnabled then
             local timePassed = tick() - lastAutoTeleport
-            local timeLeft = 45 - timePassed
+            local timeLeft = 25 - timePassed
             
             if timeLeft <= 0 then
                 -- Teleport ke position 1
