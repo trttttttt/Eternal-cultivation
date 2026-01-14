@@ -1,0 +1,468 @@
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+local looping = false
+local startPos = humanoidRootPart.CFrame
+local autoTeleportEnabled = true
+local lastAutoTeleport = tick()
+
+-- Position untuk auto teleport setiap minit
+local position1 = CFrame.new(384.135315, 1757.01782, 22.0712433, -0.422592849, -3.69442397e-08, 0.906319618, -1.66655752e-07, 1, -3.69442397e-08, -0.906319618, -1.66655752e-07, -0.422592849)
+local position2 = CFrame.new(-2035.4137, 1543.82166, -124.813202, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+-- Lista nama untuk teleport dengan T level
+local targetNames = {
+    "Seven Stars Record (T5)",
+    "Heavenly Demon Art (T5)",
+    "Void Sutra (T4)",
+    "Nine Thousand Thunder Manual (T4)",
+    "Azure Dragon Art (T4)",
+    "Iron Body Scripture (T3)",
+    "Flowing Water Steps (T2)",
+    "Flame Mantra (T2)",
+    "Basic Breathing Manual (T1)"
+}
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TeleportGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Toggle Button (untuk buka/tutup UI)
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 120, 0, 40)
+toggleButton.Position = UDim2.new(0.5, -60, 0, 10)
+toggleButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+toggleButton.Text = "Teleport Menu"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.TextSize = 14
+toggleButton.BorderSizePixel = 0
+toggleButton.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 8)
+toggleCorner.Parent = toggleButton
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 300, 0, 280)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -140)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 40)
+titleBar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 12)
+titleCorner.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -10, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Manual Teleport"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 16
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- Status Label
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -20, 0, 30)
+statusLabel.Position = UDim2.new(0, 10, 0, 50)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Status: Idle"
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 14
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.Parent = mainFrame
+
+-- Start Button
+local startButton = Instance.new("TextButton")
+startButton.Name = "StartButton"
+startButton.Size = UDim2.new(0, 130, 0, 45)
+startButton.Position = UDim2.new(0, 15, 0, 90)
+startButton.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+startButton.Text = "Start Loop"
+startButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+startButton.Font = Enum.Font.GothamBold
+startButton.TextSize = 16
+startButton.BorderSizePixel = 0
+startButton.Parent = mainFrame
+
+local startCorner = Instance.new("UICorner")
+startCorner.CornerRadius = UDim.new(0, 8)
+startCorner.Parent = startButton
+
+-- Stop Button
+local stopButton = Instance.new("TextButton")
+stopButton.Name = "StopButton"
+stopButton.Size = UDim2.new(0, 130, 0, 45)
+stopButton.Position = UDim2.new(0, 155, 0, 90)
+stopButton.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+stopButton.Text = "Stop Loop"
+stopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+stopButton.Font = Enum.Font.GothamBold
+stopButton.TextSize = 16
+stopButton.BorderSizePixel = 0
+stopButton.Parent = mainFrame
+
+local stopCorner = Instance.new("UICorner")
+stopCorner.CornerRadius = UDim.new(0, 8)
+stopCorner.Parent = stopButton
+
+-- Reset Pos Button
+local resetButton = Instance.new("TextButton")
+resetButton.Name = "ResetButton"
+resetButton.Size = UDim2.new(0, 270, 0, 40)
+resetButton.Position = UDim2.new(0, 15, 0, 150)
+resetButton.BackgroundColor3 = Color3.fromRGB(60, 60, 180)
+resetButton.Text = "Set Start Position"
+resetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+resetButton.Font = Enum.Font.Gotham
+resetButton.TextSize = 14
+resetButton.BorderSizePixel = 0
+resetButton.Parent = mainFrame
+
+local resetCorner = Instance.new("UICorner")
+resetCorner.CornerRadius = UDim.new(0, 8)
+resetCorner.Parent = resetButton
+
+-- Auto Teleport Toggle Button
+local autoTeleportButton = Instance.new("TextButton")
+autoTeleportButton.Name = "AutoTeleportButton"
+autoTeleportButton.Size = UDim2.new(0, 270, 0, 40)
+autoTeleportButton.Position = UDim2.new(0, 15, 0, 200)
+autoTeleportButton.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+autoTeleportButton.Text = "Auto TP: ON"
+autoTeleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+autoTeleportButton.Font = Enum.Font.Gotham
+autoTeleportButton.TextSize = 14
+autoTeleportButton.BorderSizePixel = 0
+autoTeleportButton.Parent = mainFrame
+
+local autoCorner = Instance.new("UICorner")
+autoCorner.CornerRadius = UDim.new(0, 8)
+autoCorner.Parent = autoTeleportButton
+
+-- Timer Label
+local timerLabel = Instance.new("TextLabel")
+timerLabel.Size = UDim2.new(1, -20, 0, 20)
+timerLabel.Position = UDim2.new(0, 10, 0, 250)
+timerLabel.BackgroundTransparency = 1
+timerLabel.Text = "Next auto TP: 60s"
+timerLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+timerLabel.Font = Enum.Font.Gotham
+timerLabel.TextSize = 12
+timerLabel.TextXAlignment = Enum.TextXAlignment.Left
+timerLabel.Parent = mainFrame
+
+-- Fixed Drag function untuk mainFrame
+local function makeDraggableFrame(frame, dragHandle)
+    local dragging = false
+    local dragInput
+    local dragStart
+    local startPos
+    
+    local function update(input)
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale, 
+            startPos.X.Offset + delta.X, 
+            startPos.Y.Scale, 
+            startPos.Y.Offset + delta.Y
+        )
+    end
+    
+    dragHandle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    
+    dragHandle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            update(input)
+        end
+    end)
+end
+
+-- Fixed drag untuk toggle button
+local function makeDraggableButton(button)
+    local dragging = false
+    local dragInput
+    local dragStart
+    local startPos
+    
+    local function update(input)
+        local delta = input.Position - dragStart
+        button.Position = UDim2.new(
+            startPos.X.Scale, 
+            startPos.X.Offset + delta.X, 
+            startPos.Y.Scale, 
+            startPos.Y.Offset + delta.Y
+        )
+    end
+    
+    button.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = button.Position
+            
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    
+    button.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            update(input)
+        end
+    end)
+end
+
+-- Apply drag
+makeDraggableFrame(mainFrame, titleBar)
+makeDraggableButton(toggleButton)
+
+-- Toggle UI visibility
+toggleButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+
+-- Function untuk check kalau ada ProximityPrompt dan return prompt tu
+local function getProximityPrompt(obj)
+    -- Check dalam object sendiri
+    local prompt = obj:FindFirstChildOfClass("ProximityPrompt")
+    if prompt then
+        return prompt
+    end
+    
+    -- Kalau model, check semua descendants
+    if obj:IsA("Model") then
+        for _, child in pairs(obj:GetDescendants()) do
+            if child:IsA("ProximityPrompt") then
+                return child
+            end
+        end
+    end
+    
+    return nil
+end
+
+-- Function untuk cari object dalam workspace
+local function findObjectInWorkspace(name)
+    local workspace = game:GetService("Workspace")
+    
+    -- Cari direct children dalam workspace
+    for _, obj in pairs(workspace:GetChildren()) do
+        if obj.Name == name and (obj:IsA("Part") or obj:IsA("MeshPart") or obj:IsA("Model")) then
+            -- HANYA return kalau ada ProximityPrompt
+            local prompt = getProximityPrompt(obj)
+            if prompt then
+                return obj, prompt
+            else
+                print("Skipped " .. name .. " - No ProximityPrompt found")
+            end
+        end
+    end
+    
+    return nil, nil
+end
+
+-- Function untuk teleport loop (FIXED VERSION)
+local function teleportLoop()
+    while looping do
+        local foundCount = 0
+        local foundObjects = {}
+        
+        -- Check mana yang ada dalam workspace
+        for _, name in ipairs(targetNames) do
+            local obj, prompt = findObjectInWorkspace(name)
+            if obj and prompt then
+                table.insert(foundObjects, {name = name, object = obj, prompt = prompt})
+                foundCount = foundCount + 1
+            end
+        end
+        
+        if foundCount > 0 then
+            statusLabel.Text = "Status: Found " .. foundCount .. " items"
+            
+            for i, data in ipairs(foundObjects) do
+                if not looping then break end
+                
+                local targetPos
+                
+                if data.object:IsA("Model") then
+                    targetPos = data.object:GetPivot().Position
+                else
+                    targetPos = data.object.Position
+                end
+                
+                -- FIXED: Teleport DEKAT dengan objek (1 stud atas ja)
+                humanoidRootPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 1, 0))
+                statusLabel.Text = "Status: " .. data.name .. " (" .. i .. "/" .. foundCount .. ")"
+                
+                wait(0.3) -- Tunggu settle
+                
+                -- FIXED: Adjust MaxActivationDistance sebelum fire
+                if data.prompt then
+                    local originalDist = data.prompt.MaxActivationDistance
+                    
+                    -- Set distance besar untuk pastikan dapat reach
+                    data.prompt.MaxActivationDistance = 50
+                    
+                    wait(0.2) -- Bagi masa proximity detect
+                    
+                    fireproximityprompt(data.prompt)
+                    print("Fired prompt for " .. data.name)
+                    
+                    -- Reset balik ke original
+                    data.prompt.MaxActivationDistance = originalDist
+                end
+                
+                wait(1.5) -- Tunggu lepas fire prompt
+            end
+            
+            -- Check kalau semua objek dah hilang
+            local anyObjectStillExists = false
+            for _, data in ipairs(foundObjects) do
+                if data.object.Parent ~= nil then
+                    anyObjectStillExists = true
+                    break
+                end
+            end
+            
+            -- Balik ke posisi awal HANYA kalau semua objek dah hilang
+            if looping then
+                if not anyObjectStillExists then
+                    humanoidRootPart.CFrame = startPos
+                    statusLabel.Text = "Status: All collected! Returned. Looping..."
+                else
+                    statusLabel.Text = "Status: Items still exist. Looping..."
+                end
+                wait(1)
+            end
+        else
+            statusLabel.Text = "Status: No items found!"
+            wait(2)
+        end
+    end
+end
+
+-- Auto Teleport Loop (setiap 45 saat)
+spawn(function()
+    while true do
+        wait(1) -- Check setiap saat
+        
+        if autoTeleportEnabled then
+            local timePassed = tick() - lastAutoTeleport
+            local timeLeft = 45 - timePassed
+            
+            if timeLeft <= 0 then
+                -- Teleport ke position 1
+                humanoidRootPart.CFrame = position1
+                wait(5) -- Tunggu 5 saat
+                
+                -- Balik ke position 2
+                humanoidRootPart.CFrame = position2
+                
+                lastAutoTeleport = tick()
+            else
+                timerLabel.Text = "Next auto TP: " .. math.floor(timeLeft) .. "s"
+            end
+        else
+            timerLabel.Text = "Auto TP: Disabled"
+        end
+    end
+end)
+
+-- Start button
+startButton.MouseButton1Click:Connect(function()
+    if not looping then
+        looping = true
+        startButton.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+        statusLabel.Text = "Status: Starting..."
+        spawn(teleportLoop)
+    end
+end)
+
+-- Stop button
+stopButton.MouseButton1Click:Connect(function()
+    if looping then
+        looping = false
+        startButton.BackgroundColor3 = Color3.fromRGB(0, 180, 0)
+        statusLabel.Text = "Status: Stopped"
+        humanoidRootPart.CFrame = startPos
+    end
+end)
+
+-- Reset position button
+resetButton.MouseButton1Click:Connect(function()
+    startPos = humanoidRootPart.CFrame
+    statusLabel.Text = "Status: Start position saved!"
+    wait(1)
+    if not looping then
+        statusLabel.Text = "Status: Idle"
+    end
+end)
+
+-- Auto Teleport Toggle
+autoTeleportButton.MouseButton1Click:Connect(function()
+    autoTeleportEnabled = not autoTeleportEnabled
+    
+    if autoTeleportEnabled then
+        autoTeleportButton.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+        autoTeleportButton.Text = "Auto TP: ON"
+        lastAutoTeleport = tick() -- Reset timer
+    else
+        autoTeleportButton.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+        autoTeleportButton.Text = "Auto TP: OFF"
+    end
+end)
+
+print("Manual Teleport UI loaded!")
+print("Searching for items in Workspace...")
